@@ -1,171 +1,305 @@
 # Data Warehouse Project
 
-A Snowflake-based data warehouse implementing two parallel architectures — **Medallion (Bronze/Silver/Gold)** and **Data Vault 2.0** — over the same source data from CRM and ERP systems.
+<div align="center">
 
-## Project Structure
+<img src="https://img.shields.io/badge/Snowflake-Data%20Warehouse-29B5E8?style=for-the-badge&logo=snowflake&logoColor=white"/>
+<img src="https://img.shields.io/badge/Data%20Vault-2.0-blue?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/Architecture-Medallion-orange?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/SQL-Snowflake_SQL-darkblue?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/Modeling-Star%20Schema-success?style=for-the-badge"/>
 
-```
+</div>
+
+A modern Snowflake-based data warehouse project implementing **two parallel enterprise architectures** over the same multi-source sales dataset:
+
+* **Medallion Architecture**
+  Bronze → Silver → Gold
+
+* **Data Vault 2.0**
+  Staging → Raw Vault → Business Vault → Information Layer
+
+The project demonstrates how both approaches solve different problems in modern analytical systems.
+
+| Architecture       | Primary Focus                                                    |
+| ------------------ | ---------------------------------------------------------------- |
+| **Medallion**      | Layered data refinement and analytics delivery                   |
+| **Data Vault 2.0** | Enterprise integration, scalability, and historical traceability |
+
+
+# 🏗️ Architecture Overview
+
+## Medallion Architecture
+
+![Medallion Architecture](medallion/images/architecture.png)
+
+
+## Data Vault 2.0 Architecture
+
+![Data Vault Architecture](data_vault/images/architecture.png)
+
+# 🎯 Project Goals
+
+This project was built to explore and compare modern warehouse design methodologies while implementing:
+
+* Multi-source data integration
+* End-to-end Snowflake warehouse development
+* Medallion architecture patterns
+* Data Vault 2.0 modeling
+* Historical data tracking
+* Star schema design
+* PIT and Bridge optimization
+* Data quality validation
+* Metadata-driven warehousing concepts
+
+
+# 📂 Repository Structure
+
+This is a abstract structure.
+
+```text
 data_warehouse/
-├── init_database.sql                              # Database, schemas, stage, file format
+│
+├── init_database.sql
+│
 ├── docs/
-│   ├── data_catalog.md                            # Gold & Business Vault table catalog
-│   └── naming_conventions.md                      # Naming standards for both architectures
-├── medallion/                                     # ── Medallion Architecture ──
-│   ├── README.md
+│   ├── data_catalog.md
+│   └── naming_conventions.md
+│
+├── medallion/
 │   ├── bronze/
-│   │   ├── ddl_bronze.sql                         # 6 raw tables mirroring CSV structure
-│   │   └── proc_load_bronze.sql                   # COPY INTO from @CSV_STAGE
 │   ├── silver/
-│   │   ├── ddl_silver.sql                         # 6 cleansed tables with dwh_create_date
-│   │   └── proc_load_silver.sql                   # Dedup, trim, standardize, date conversion
 │   ├── gold/
-│   │   └── ddl_gold.sql                           # DIM_CUSTOMERS, DIM_PRODUCTS, FACT_SALES views
-│   └── tests/
-│       ├── quality_checks_silver.sql              # PK, spaces, dates, sales consistency
-│       └── quality_checks_gold.sql                # Surrogate key uniqueness, referential integrity
-└── data_vault/                                    # ── Data Vault 2.0 Architecture ──
-    ├── README.md
+│   ├── tests/
+│   └── README.md
+│
+└── data_vault/
     ├── staging/
-    │   ├── ddl_staging.sql                         # 6 staging tables with hash keys + DV metadata
-    │   └── proc_load_staging.sql                   # COPY INTO temp → INSERT with MD5 hash keys
     ├── raw_vault/
-    │   ├── ddl_raw_vault.sql                       # 4 Hubs, 2 Links, 6 Satellites
-    │   └── proc_load_raw_vault.sql                 # Insert-only load with hash-diff delta detection
     ├── business_vault/
-    │   ├── ddl_business_vault.sql                  # 2 PIT tables + 1 Bridge table
-    │   ├── initial_load_business_vault.sql         # One-time historical backfill of PIT & Bridge
-    │   └── proc_load_business_vault.sql            # Incremental daily load procedure
     ├── information_layer/
-    │   ├── ddl_information_layer.sql               # DIM_CUSTOMERS, DIM_PRODUCTS, DIM_DATE views
-    │   └── ddl_fact_views.sql                      # FACT_SALES view (depends on dims + bridge)
-    └── tests/
-        └── quality_checks_data_vault.sql           # Hub uniqueness, link RI, satellite/PIT/bridge/info layer checks
+    ├── tests/
+    └── README.md
 ```
+
+
+# ⚙️ Technology Stack
+
+| Component            | Technology                   |
+| -------------------- | ---------------------------- |
+| Cloud Data Warehouse | Snowflake                    |
+| SQL Engine           | Snowflake SQL                |
+| Data Modeling        | Star Schema + Data Vault 2.0 |
+| Data Sources         | CSV Files                    |
+| Transformation Logic | SQL Stored Procedures        |
+| Historical Tracking  | Insert-only Satellites       |
+| Change Detection     | HASH_DIFF (MD5)              |
+
+
+# 📁 Source Systems
+
+The warehouse integrates data from two independent source systems.
+
+| Source System | Description                                        |
+| ------------- | -------------------------------------------------- |
+| CRM           | Customer, product, and sales transaction data      |
+| ERP           | Demographics, geography, and product category data |
+
+## Source Files
+
+| File                | Purpose                       |
+| ------------------- | ----------------------------- |
+| `cust_info.csv`     | Customer master data          |
+| `prd_info.csv`      | Product master data           |
+| `sales_details.csv` | Sales transactions            |
+| `loc_a101.csv`      | Customer location and country |
+| `cust_az12.csv`     | Customer demographics         |
+| `px_cat_g1v2.csv`   | Product category hierarchy    |
+
+
+# 🗄️ Data Warehouse Layers
+
+| Schema                 | Purpose                        |
+| ---------------------- | ------------------------------ |
+| `STAGING`              | File stage and ingestion setup |
+| `MEDALLION_BRONZE`     | Raw ingested data              |
+| `MEDALLION_SILVER`     | Cleansed and standardized data |
+| `MEDALLION_GOLD`       | Analytics-ready star schema    |
+| `DV_STAGING`           | Hash-key staging layer         |
+| `DV_RAW_VAULT`         | Hubs, Links, Satellites        |
+| `DV_BUSINESS_VAULT`    | PIT and Bridge tables          |
+| `DV_INFORMATION_LAYER` | Reporting star schema          |
+
+
+# ⚖️ Architecture Comparison
+
+| Area                | Medallion      | Data Vault 2.0            |
+| ------------------- | -------------- | ------------------------- |
+| Design Pattern      | Layer-based    | Entity-based              |
+| Historical Tracking | Reload-based   | Insert-only               |
+| Auditability        | Basic metadata | Full lineage              |
+| Modeling Style      | Star Schema    | Hub / Link / Satellite    |
+| Analytics Readiness | Direct         | Through Information Layer |
+| Best Use Case       | BI & reporting | Enterprise integration    |
+
+
+# 🚀 Setup & Execution
 
 ## Prerequisites
 
-| Requirement       | Value                |
-|--------------------|----------------------|
-| Snowflake Role     | `ACCOUNTADMIN`       |
-| Warehouse          | `COMPUTE_WH`        |
-| Database           | `DATA_WAREHOUSE`     |
+| Requirement    | Value            |
+| -------------- | ---------------- |
+| Snowflake Role | `ACCOUNTADMIN`   |
+| Warehouse      | `COMPUTE_WH`     |
+| Database       | `DATA_WAREHOUSE` |
 
-## Source Data
 
-Six CSV files from two source systems:
-
-| Source | File              | Description                        |
-|--------|-------------------|------------------------------------|
-| CRM    | `cust_info.csv`   | Customer master data               |
-| CRM    | `prd_info.csv`    | Product master data                |
-| CRM    | `sales_details.csv`| Sales transaction records          |
-| ERP    | `loc_a101.csv`    | Customer location/country          |
-| ERP    | `cust_az12.csv`   | Customer demographics (DOB, gender)|
-| ERP    | `px_cat_g1v2.csv` | Product category hierarchy         |
-
-## Setup & Execution
-
-### Step 1: Initialize Database
+## Step 1: Initialize Database
 
 ```sql
--- Run the init script (creates DB, 7 schemas, internal stage, file format)
+-- Creates database, schemas, stage, and file format
 -- WARNING: Drops existing DATA_WAREHOUSE database
+
 @data_warehouse/init_database.sql
 ```
 
-### Step 2: Upload CSV Files
+## Step 2: Upload Source Files
 
-Upload via SnowSQL or Snowsight UI to the internal stage:
+Upload via SnowSQL or Snowsight UI to the internal stage.
 
 ```sql
-PUT file:///path/to/cust_info.csv      @DATA_WAREHOUSE.STAGING.CSV_STAGE/source_crm/ AUTO_COMPRESS=FALSE;
-PUT file:///path/to/prd_info.csv       @DATA_WAREHOUSE.STAGING.CSV_STAGE/source_crm/ AUTO_COMPRESS=FALSE;
-PUT file:///path/to/sales_details.csv  @DATA_WAREHOUSE.STAGING.CSV_STAGE/source_crm/ AUTO_COMPRESS=FALSE;
-PUT file:///path/to/loc_a101.csv       @DATA_WAREHOUSE.STAGING.CSV_STAGE/source_erp/ AUTO_COMPRESS=FALSE;
-PUT file:///path/to/cust_az12.csv      @DATA_WAREHOUSE.STAGING.CSV_STAGE/source_erp/ AUTO_COMPRESS=FALSE;
-PUT file:///path/to/px_cat_g1v2.csv    @DATA_WAREHOUSE.STAGING.CSV_STAGE/source_erp/ AUTO_COMPRESS=FALSE;
+PUT file:///path/to/cust_info.csv      @DATA_WAREHOUSE.STAGING.CSV_STAGE/ AUTO_COMPRESS=FALSE;
+
+PUT file:///path/to/prd_info.csv       @DATA_WAREHOUSE.STAGING.CSV_STAGE/ AUTO_COMPRESS=FALSE;
+
+PUT file:///path/to/sales_details.csv  @DATA_WAREHOUSE.STAGING.CSV_STAGE/ AUTO_COMPRESS=FALSE;
+
+PUT file:///path/to/loc_a101.csv       @DATA_WAREHOUSE.STAGING.CSV_STAGE/ AUTO_COMPRESS=FALSE;
+
+PUT file:///path/to/cust_az12.csv      @DATA_WAREHOUSE.STAGING.CSV_STAGE/ AUTO_COMPRESS=FALSE;
+
+PUT file:///path/to/px_cat_g1v2.csv    @DATA_WAREHOUSE.STAGING.CSV_STAGE/ AUTO_COMPRESS=FALSE;
 ```
 
-### Step 3A: Medallion Architecture
+
+# 🥉 Medallion Pipeline Execution
 
 ```sql
--- 1. Create bronze tables
+-- Bronze Layer
 @data_warehouse/medallion/bronze/ddl_bronze.sql
 
--- 2. Load bronze from stage
 @data_warehouse/medallion/bronze/proc_load_bronze.sql
 CALL DATA_WAREHOUSE.MEDALLION_BRONZE.LOAD_BRONZE();
 
--- 3. Create silver tables
+-- Silver Layer
 @data_warehouse/medallion/silver/ddl_silver.sql
 
--- 4. Load silver (cleanse & transform)
 @data_warehouse/medallion/silver/proc_load_silver.sql
 CALL DATA_WAREHOUSE.MEDALLION_SILVER.LOAD_SILVER();
 
--- 5. Create gold views (star schema)
+-- Gold Layer
 @data_warehouse/medallion/gold/ddl_gold.sql
 
--- 6. Run quality checks
+-- Quality Checks
 @data_warehouse/medallion/tests/quality_checks_silver.sql
 @data_warehouse/medallion/tests/quality_checks_gold.sql
 ```
 
-### Step 3B: Data Vault 2.0 Architecture
+
+# 🛰️ Data Vault 2.0 Pipeline Execution
 
 ```sql
--- 1. Create raw vault tables (hubs, links, satellites)
+-- Raw Vault
 @data_warehouse/data_vault/raw_vault/ddl_raw_vault.sql
 
--- 2. Create staging tables
+-- Staging Layer
 @data_warehouse/data_vault/staging/ddl_staging.sql
 
--- 3. Create staging load procedure & run it
 @data_warehouse/data_vault/staging/proc_load_staging.sql
 CALL DATA_WAREHOUSE.DV_STAGING.LOAD_DV_STAGING();
 
--- 4. Create raw vault load procedure & run it
+-- Raw Vault Load
 @data_warehouse/data_vault/raw_vault/proc_load_raw_vault.sql
 CALL DATA_WAREHOUSE.DV_RAW_VAULT.LOAD_RAW_VAULT();
 
--- 5. Create business vault tables (PIT + Bridge)
+-- Business Vault
 @data_warehouse/data_vault/business_vault/ddl_business_vault.sql
 
--- 6. Initial backfill of PIT & Bridge from raw vault
 @data_warehouse/data_vault/business_vault/initial_load_business_vault.sql
 
--- 7. Create incremental BV load procedure (for future daily loads)
 @data_warehouse/data_vault/business_vault/proc_load_business_vault.sql
 
--- 8. Create information layer dimension views
+-- Information Layer
 @data_warehouse/data_vault/information_layer/ddl_information_layer.sql
 
--- 9. Create information layer fact view
 @data_warehouse/data_vault/information_layer/ddl_fact_views.sql
 
--- 10. Run quality checks
+-- Quality Checks
 @data_warehouse/data_vault/tests/quality_checks_data_vault.sql
 ```
 
-## Schema Overview
 
-| Schema             | Architecture | Purpose                                         |
-|--------------------|--------------|--------------------------------------------------|
-| `STAGING`          | Shared       | Internal stage (`CSV_STAGE`) and file format     |
-| `MEDALLION_BRONZE` | Medallion    | Raw ingested data, no transformations            |
-| `MEDALLION_SILVER` | Medallion    | Cleansed, standardized, deduplicated data        |
-| `MEDALLION_GOLD`   | Medallion    | Star schema views (dimensions + fact)            |
-| `DV_STAGING`       | Data Vault   | Staging with hash keys and load metadata         |
-| `DV_RAW_VAULT`     | Data Vault   | Hubs, links, and satellites                      |
-| `DV_BUSINESS_VAULT`| Data Vault   | PIT tables and Bridge table (query performance) |
-| `DV_INFORMATION_LAYER` | Data Vault | Star schema views (dimensions + fact)       |
+# 🔍 Data Quality Validation
 
-## Architecture Comparison
+Validation scripts are included for both architectures.
 
-| Aspect              | Medallion                          | Data Vault 2.0                          |
-|----------------------|------------------------------------|-----------------------------------------|
-| Paradigm             | Layer-based (Bronze/Silver/Gold)   | Entity-based (Hub/Link/Satellite)       |
-| History Tracking     | Full refresh (truncate + reload)   | Insert-only with hash-diff delta        |
-| Auditability         | DWH_CREATE_DATE per row            | LOAD_TIMESTAMP + RECORD_SOURCE + HASH_DIFF |
-| Schema Design        | Star Schema (Gold)                 | Hub/Link/Satellite (Raw) + PIT/Bridge (BV) + Star (Info Layer) |
-| Best For             | Simple, fast analytics             | Auditability, multi-source integration  |
+## Medallion Checks
+
+* Duplicate validation
+* Referential integrity
+* Standardized values
+* Sales consistency checks
+* Date validation
+
+## Data Vault Checks
+
+* Hub uniqueness
+* Link referential integrity
+* Satellite uniqueness
+* PIT consistency
+* Bridge consistency
+* Information layer surrogate key validation
+
+
+# 📘 Documentation
+
+| File                         | Description                                  |
+| ---------------------------- | -------------------------------------------- |
+| `docs/data_catalog.md`       | Business Vault and Information Layer catalog |
+| `docs/naming_conventions.md` | Naming standards and acronyms                |
+| `medallion/README.md`        | Detailed Medallion implementation            |
+| `data_vault/README.md`       | Detailed Data Vault 2.0 implementation       |
+
+
+# 📚 Learning Outcomes
+
+This project helped strengthen understanding of:
+
+* Enterprise warehouse architecture
+* Data Vault 2.0 modeling
+* Medallion architecture patterns
+* Historical data management
+* Multi-source integration
+* Dimensional modeling
+* Snowflake warehouse implementation
+
+
+# 🔮 Future Improvements
+
+Potential future enhancements:
+
+* Incremental CDC ingestion
+* Snowflake Streams & Tasks
+* dbt transformations
+* Airflow orchestration
+* Automated metadata lineage
+* CI/CD integration
+* Performance benchmarking
+* SCD handling in Information Layer
+
+
+# 👨‍💻 Author
+
+Manoj Kumar
+
+B.Tech AI/ML • Data Engineering Enthusiast
+Snowflake • Data Vault 2.0 • Modern Data Warehousing
