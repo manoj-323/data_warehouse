@@ -301,5 +301,4 @@ Potential future enhancements:
 
 Manoj Kumar
 
-B.Tech AI/ML • Data Engineering Enthusiast
-Snowflake • Data Vault 2.0 • Modern Data Warehousing
+Data Engineering Enthusiast • Snowflake • Data Vault 2.0 • Modern Data Warehousing
